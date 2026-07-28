@@ -20,6 +20,38 @@ jobs:
           distribution: temurin
           java-version: '11'
 
+      - name: Unzip project if source is zipped
+        run: |
+          shopt -s nullglob
+          zips=(*.zip)
+          if [ ${#zips[@]} -gt 0 ]; then
+            echo "Found zip file(s), extracting..."
+            for z in "${zips[@]}"; do
+              unzip -o "$z" -d extracted_project
+            done
+            echo "Contents after extraction:"
+            find extracted_project -maxdepth 3
+          else
+            echo "No zip found, assuming source is already extracted."
+          fi
+
+      - name: Move extracted project to root (if needed)
+        run: |
+          if [ -d extracted_project ]; then
+            # Kalau hasil extract punya 1 folder induk, naikkan isinya ke root
+            inner_dirs=$(find extracted_project -mindepth 1 -maxdepth 1 -type d | wc -l)
+            inner_files=$(find extracted_project -mindepth 1 -maxdepth 1 -type f | wc -l)
+            if [ "$inner_dirs" -eq 1 ] && [ "$inner_files" -eq 0 ]; then
+              SUBDIR=$(find extracted_project -mindepth 1 -maxdepth 1 -type d)
+              cp -r "$SUBDIR"/. .
+            else
+              cp -r extracted_project/. .
+            fi
+            rm -rf extracted_project
+            echo "Root after move:"
+            ls -la
+          fi
+
       - name: Cache Gradle
         uses: actions/cache@v4
         with:
@@ -29,9 +61,13 @@ jobs:
           key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
           restore-keys: ${{ runner.os }}-gradle-
 
-      - name: Make gradlew executable
-        run: chmod +x ./gradlew
+      - name: Ensure Gradle wrapper exists
+        run: |
+          if [ ! -f "./gradlew" ]; then
+            echo "gradlew not found, generating wrapper..."
+            gradle wrapper --gradle-version 8.13
+          fi
+          chmod +x ./gradlew
 
       - name: Build with Gradle
-        run: |
-          ./gradlew --no-daemon build
+        run: ./gradlew --no-daemon build
