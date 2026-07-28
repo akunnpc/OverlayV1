@@ -1,0 +1,6 @@
+{
+  "name": "ChunkOverlay",
+  "description": "Floating overlay app with ChunkBase Seed Map WebView for Minecraft Bedrock",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

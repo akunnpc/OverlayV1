@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="m3_primary">#D0BCFF</color>
+    <color name="m3_on_primary">#381E72</color>
+    <color name="m3_primary_container">#4A4458</color>
+    <color name="m3_on_primary_container">#E8DEF8</color>
+    <color name="m3_background">#1C1B1F</color>
+    <color name="m3_surface">#2B2930</color>
+    <color name="m3_surface_variant">#1D1B20</color>
+    <color name="m3_outline">#49454F</color>
+    <color name="m3_text_primary">#E6E1E5</color>
+    <color name="m3_text_secondary">#CAC4D0</color>
+    <color name="m3_text_muted">#938F99</color>
+    
+    <color name="green_primary">#D0BCFF</color>
+    <color name="green_dark">#381E72</color>
+    <color name="green_accent">#D0BCFF</color>
+    <color name="dark_background">#1C1B1F</color>
+    <color name="dark_surface">#2B2930</color>
+    <color name="dark_card">#2B2930</color>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+</resources>

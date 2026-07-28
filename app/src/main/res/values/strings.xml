@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">ChunkOverlay</string>
+    <string name="start_overlay">Start Floating Overlay</string>
+    <string name="stop_overlay">Stop Floating Overlay</string>
+    <string name="permission_required">Overlay Permission Required</string>
+    <string name="permission_description">ChunkOverlay requires "Display over other apps" permission to show the floating bubble and ChunkBase window on top of Minecraft.</string>
+    <string name="grant_permission">Grant Permission</string>
+    <string name="overlay_active">Overlay Service is Running</string>
+    <string name="overlay_inactive">Overlay Service is Stopped</string>
+    <string name="status_label">Status: </string>
+    <string name="quick_guide_title">How to use with Minecraft Bedrock:</string>
+    <string name="step_1">1. Tap "Grant Permission" if prompted.</string>
+    <string name="step_2">2. Tap "Start Floating Overlay" to launch the floating bubble.</string>
+    <string name="step_3">3. Open Minecraft Bedrock.</string>
+    <string name="step_4">4. Tap the floating bubble anytime to open ChunkBase Seed Map!</string>
+    <string name="step_5">5. Drag the bottom right corner of the panel to resize, or use the opacity slider to make it semi-transparent.</string>
+    <string name="default_url">https://www.chunkbase.com/apps/seed-map</string>
+</resources>
