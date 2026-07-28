@@ -18,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import android.webkit.WebView
 import androidx.appcompat.view.ContextThemeWrapper
 import kotlin.math.abs
@@ -50,6 +51,7 @@ class FloatingWindow(private val context: Context) {
     private val btnMinimize: ImageView = panelView.findViewById(R.id.btnMinimize)
     private val btnPin: ImageView = panelView.findViewById(R.id.btnPin)
     private val btnOpacityToggle: ImageView = panelView.findViewById(R.id.btnOpacityToggle)
+    private val btnAdBlock: ImageView = panelView.findViewById(R.id.btnAdBlock)
     private val opacityBarContainer: LinearLayout = panelView.findViewById(R.id.opacityBarContainer)
     private val seekBarOpacity: SeekBar = panelView.findViewById(R.id.seekBarOpacity)
     private val tvOpacityValue: TextView = panelView.findViewById(R.id.tvOpacityValue)
@@ -66,6 +68,7 @@ class FloatingWindow(private val context: Context) {
     private val btnResizeHandle: ImageView = panelView.findViewById(R.id.btnResizeHandle)
 
     init {
+        bubbleView.clipToOutline = true
         panelView.clipToOutline = true
         setupLayoutParams()
         setupWebView()
@@ -73,10 +76,13 @@ class FloatingWindow(private val context: Context) {
     }
 
     private fun setupLayoutParams() {
+        val density = context.resources.displayMetrics.density
+        val bubbleSize = (48 * density).toInt()
+
         // Layout params for floating bubble
         layoutParamsBubble = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            bubbleSize,
+            bubbleSize,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT
@@ -87,7 +93,6 @@ class FloatingWindow(private val context: Context) {
         }
 
         // Layout params for floating window panel
-        val density = context.resources.displayMetrics.density
         val initialWidth = (340 * density).toInt()
         val initialHeight = (480 * density).toInt()
 
@@ -261,6 +266,17 @@ class FloatingWindow(private val context: Context) {
                 opacityBarContainer.visibility = View.GONE
             } else {
                 opacityBarContainer.visibility = View.VISIBLE
+            }
+        }
+
+        btnAdBlock.setOnClickListener {
+            val isEnabled = webViewManager.toggleAdBlock()
+            if (isEnabled) {
+                btnAdBlock.setColorFilter(Color.parseColor("#80DFEA"))
+                Toast.makeText(context, "AdBlock Active", Toast.LENGTH_SHORT).show()
+            } else {
+                btnAdBlock.setColorFilter(Color.parseColor("#938F99"))
+                Toast.makeText(context, "AdBlock Off", Toast.LENGTH_SHORT).show()
             }
         }
 

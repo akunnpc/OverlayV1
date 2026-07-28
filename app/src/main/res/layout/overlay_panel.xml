@@ -69,6 +69,17 @@
             android:src="@drawable/ic_opacity"
             app:tint="#D0BCFF" />
 
+        <!-- AdBlock Toggle Button -->
+        <ImageView
+            android:id="@+id/btnAdBlock"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Toggle AdBlock"
+            android:padding="6dp"
+            android:src="@drawable/ic_shield"
+            app:tint="#80DFEA" />
+
         <!-- Minimize Button -->
         <ImageView
             android:id="@+id/btnMinimize"
