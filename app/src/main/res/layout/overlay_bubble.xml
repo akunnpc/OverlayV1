@@ -9,9 +9,9 @@
     android:focusable="true"
     app:cardCornerRadius="24dp"
     app:cardElevation="8dp"
-    app:cardBackgroundColor="#141218"
-    app:strokeWidth="1.5dp"
-    app:strokeColor="#A8EFFE"
+    app:cardBackgroundColor="#FFFFFF"
+    app:strokeWidth="2dp"
+    app:strokeColor="#121212"
     app:cardPreventCornerOverlap="false">
 
     <ImageView

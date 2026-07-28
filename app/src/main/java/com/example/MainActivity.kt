@@ -95,19 +95,19 @@ class MainActivity : AppCompatActivity() {
 
         if (OverlayService.isRunning) {
             binding.tvStatus.text = getString(R.string.overlay_active)
-            binding.tvStatus.setTextColor(ContextCompat.getColor(this, R.color.m3_primary))
+            binding.tvStatus.setTextColor(android.graphics.Color.parseColor("#121212"))
             binding.btnToggleOverlay.text = getString(R.string.stop_overlay)
             binding.btnToggleOverlay.setIconResource(R.drawable.ic_stop)
-            binding.btnToggleOverlay.setBackgroundColor(ContextCompat.getColor(this, R.color.m3_primary_container))
-            binding.btnToggleOverlay.setTextColor(ContextCompat.getColor(this, R.color.m3_on_primary_container))
+            binding.btnToggleOverlay.setBackgroundColor(android.graphics.Color.parseColor("#E8E6DF"))
+            binding.btnToggleOverlay.setTextColor(android.graphics.Color.parseColor("#121212"))
             binding.btnToggleOverlay.setIconTintResource(R.color.m3_on_primary_container)
         } else {
             binding.tvStatus.text = getString(R.string.overlay_inactive)
-            binding.tvStatus.setTextColor(android.graphics.Color.parseColor("#FFB4AB"))
+            binding.tvStatus.setTextColor(android.graphics.Color.parseColor("#666666"))
             binding.btnToggleOverlay.text = getString(R.string.start_overlay)
             binding.btnToggleOverlay.setIconResource(R.drawable.ic_play)
-            binding.btnToggleOverlay.setBackgroundColor(ContextCompat.getColor(this, R.color.m3_primary))
-            binding.btnToggleOverlay.setTextColor(ContextCompat.getColor(this, R.color.m3_on_primary))
+            binding.btnToggleOverlay.setBackgroundColor(android.graphics.Color.parseColor("#121212"))
+            binding.btnToggleOverlay.setTextColor(android.graphics.Color.parseColor("#FFFFFF"))
             binding.btnToggleOverlay.setIconTintResource(R.color.m3_on_primary)
         }
     }

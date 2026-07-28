@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ChunkOverlay" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="colorPrimary">#D0BCFF</item>
-        <item name="colorOnPrimary">#381E72</item>
-        <item name="colorPrimaryContainer">#4A4458</item>
-        <item name="colorOnPrimaryContainer">#E8DEF8</item>
-        <item name="colorSecondary">#CCC2DC</item>
-        <item name="colorSurface">#2B2930</item>
-        <item name="android:statusBarColor">#1C1B1F</item>
-        <item name="android:windowBackground">#1C1B1F</item>
+    <style name="Theme.ChunkOverlay" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#121212</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#E8E6DF</item>
+        <item name="colorOnPrimaryContainer">#121212</item>
+        <item name="colorSecondary">#4A4A4A</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="android:statusBarColor">#F5F3EC</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#F5F3EC</item>
     </style>
 </resources>

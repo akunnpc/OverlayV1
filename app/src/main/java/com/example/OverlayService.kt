@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 
 class OverlayService : Service() {
@@ -31,9 +32,13 @@ class OverlayService : Service() {
         createNotificationChannel()
         startForegroundServiceInternal()
 
-        floatingWindow = FloatingWindow(this)
-        floatingWindow?.showBubble()
-        isRunning = true
+        if (Settings.canDrawOverlays(this)) {
+            floatingWindow = FloatingWindow(this)
+            floatingWindow?.showBubble()
+            isRunning = true
+        } else {
+            stopSelf()
+        }
     }
 
     private fun startForegroundServiceInternal() {
@@ -56,6 +61,10 @@ class OverlayService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (!Settings.canDrawOverlays(this)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (floatingWindow == null) {
             floatingWindow = FloatingWindow(this)
             floatingWindow?.showBubble()

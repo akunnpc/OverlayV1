@@ -18,7 +18,6 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.SeekBar
 import android.widget.TextView
-import android.widget.Toast
 import android.webkit.WebView
 import androidx.appcompat.view.ContextThemeWrapper
 import kotlin.math.abs
@@ -139,7 +138,9 @@ class FloatingWindow(private val context: Context) {
                         layoutParamsBubble.x = initialX + deltaX
                         layoutParamsBubble.y = initialY + deltaY
                         if (isBubbleAdded) {
-                            windowManager.updateViewLayout(bubbleView, layoutParamsBubble)
+                            try {
+                                windowManager.updateViewLayout(bubbleView, layoutParamsBubble)
+                            } catch (_: Exception) {}
                         }
                         return true
                     }
@@ -190,7 +191,9 @@ class FloatingWindow(private val context: Context) {
                         layoutParamsPanel.x = initialX + deltaX
                         layoutParamsPanel.y = initialY + deltaY
                         if (isPanelAdded) {
-                            windowManager.updateViewLayout(panelView, layoutParamsPanel)
+                            try {
+                                windowManager.updateViewLayout(panelView, layoutParamsPanel)
+                            } catch (_: Exception) {}
                         }
                         return true
                     }
@@ -230,7 +233,9 @@ class FloatingWindow(private val context: Context) {
                         layoutParamsPanel.width = newWidth
                         layoutParamsPanel.height = newHeight
                         if (isPanelAdded) {
-                            windowManager.updateViewLayout(panelView, layoutParamsPanel)
+                            try {
+                                windowManager.updateViewLayout(panelView, layoutParamsPanel)
+                            } catch (_: Exception) {}
                         }
                         return true
                     }
@@ -273,10 +278,10 @@ class FloatingWindow(private val context: Context) {
             val isEnabled = webViewManager.toggleAdBlock()
             if (isEnabled) {
                 btnAdBlock.setColorFilter(Color.parseColor("#80DFEA"))
-                Toast.makeText(context, "AdBlock Active", Toast.LENGTH_SHORT).show()
+                btnAdBlock.alpha = 1.0f
             } else {
                 btnAdBlock.setColorFilter(Color.parseColor("#938F99"))
-                Toast.makeText(context, "AdBlock Off", Toast.LENGTH_SHORT).show()
+                btnAdBlock.alpha = 0.5f
             }
         }
 
@@ -356,7 +361,9 @@ class FloatingWindow(private val context: Context) {
         if ((layoutParamsPanel.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) != 0) {
             layoutParamsPanel.flags = layoutParamsPanel.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
             if (isPanelAdded) {
-                windowManager.updateViewLayout(panelView, layoutParamsPanel)
+                try {
+                    windowManager.updateViewLayout(panelView, layoutParamsPanel)
+                } catch (_: Exception) {}
             }
         }
     }
@@ -365,7 +372,9 @@ class FloatingWindow(private val context: Context) {
         if ((layoutParamsPanel.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0) {
             layoutParamsPanel.flags = layoutParamsPanel.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
             if (isPanelAdded) {
-                windowManager.updateViewLayout(panelView, layoutParamsPanel)
+                try {
+                    windowManager.updateViewLayout(panelView, layoutParamsPanel)
+                } catch (_: Exception) {}
             }
         }
     }
@@ -383,8 +392,12 @@ class FloatingWindow(private val context: Context) {
 
     fun showBubble() {
         if (!isBubbleAdded) {
-            windowManager.addView(bubbleView, layoutParamsBubble)
-            isBubbleAdded = true
+            try {
+                windowManager.addView(bubbleView, layoutParamsBubble)
+                isBubbleAdded = true
+            } catch (_: Exception) {
+                isBubbleAdded = false
+            }
         } else {
             bubbleView.visibility = View.VISIBLE
         }
@@ -398,8 +411,12 @@ class FloatingWindow(private val context: Context) {
 
     fun showPanel() {
         if (!isPanelAdded) {
-            windowManager.addView(panelView, layoutParamsPanel)
-            isPanelAdded = true
+            try {
+                windowManager.addView(panelView, layoutParamsPanel)
+                isPanelAdded = true
+            } catch (_: Exception) {
+                isPanelAdded = false
+            }
         } else {
             panelView.visibility = View.VISIBLE
         }
