@@ -1,12 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.google.android.material.card.MaterialCardView 
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/panelRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_floating_panel"
-    android:elevation="12dp"
-    android:padding="2dp">
+    app:cardCornerRadius="16dp"
+    app:cardElevation="10dp"
+    app:cardBackgroundColor="#1D1B20"
+    app:strokeWidth="1.5dp"
+    app:strokeColor="#49454F"
+    app:cardPreventCornerOverlap="false"
+    app:cardUseCompatPadding="false">
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
     <!-- Header / Title Bar (Draggable window header) -->
     <LinearLayout
@@ -37,6 +46,17 @@
             android:textColor="#E6E1E5"
             android:textSize="13sp"
             android:textStyle="bold" />
+
+        <!-- Pin/Lock Window Position Button -->
+        <ImageView
+            android:id="@+id/btnPin"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Pin Position"
+            android:padding="6dp"
+            android:src="@drawable/ic_pin"
+            app:tint="#CAC4D0" />
 
         <!-- Opacity Controls Toggle / Slider toggle -->
         <ImageView
@@ -253,4 +273,6 @@
         android:src="@drawable/ic_resize"
         app:tint="#D0BCFF" />
 
-</RelativeLayout>
+    </RelativeLayout>
+
+</com.google.android.material.card.MaterialCardView>

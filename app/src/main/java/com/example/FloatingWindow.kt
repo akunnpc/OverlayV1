@@ -3,6 +3,7 @@ package com.example
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.PixelFormat
 import android.view.Gravity
 import android.view.LayoutInflater
@@ -39,6 +40,7 @@ class FloatingWindow(private val context: Context) {
     private var isBubbleAdded = false
     private var isPanelAdded = false
     private var isPanelVisible = false
+    private var isPinned = false
 
     private lateinit var webViewManager: WebViewManager
 
@@ -46,6 +48,7 @@ class FloatingWindow(private val context: Context) {
     private val headerBar: View = panelView.findViewById(R.id.headerBar)
     private val btnClose: ImageView = panelView.findViewById(R.id.btnClose)
     private val btnMinimize: ImageView = panelView.findViewById(R.id.btnMinimize)
+    private val btnPin: ImageView = panelView.findViewById(R.id.btnPin)
     private val btnOpacityToggle: ImageView = panelView.findViewById(R.id.btnOpacityToggle)
     private val opacityBarContainer: LinearLayout = panelView.findViewById(R.id.opacityBarContainer)
     private val seekBarOpacity: SeekBar = panelView.findViewById(R.id.seekBarOpacity)
@@ -63,6 +66,7 @@ class FloatingWindow(private val context: Context) {
     private val btnResizeHandle: ImageView = panelView.findViewById(R.id.btnResizeHandle)
 
     init {
+        panelView.clipToOutline = true
         setupLayoutParams()
         setupWebView()
         setupListeners()
@@ -91,12 +95,13 @@ class FloatingWindow(private val context: Context) {
             initialWidth,
             initialHeight,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             x = 80
             y = 150
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN or WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
         }
     }
 
@@ -156,6 +161,16 @@ class FloatingWindow(private val context: Context) {
             private var initialTouchY = 0f
 
             override fun onTouch(v: View, event: MotionEvent): Boolean {
+                if (event.action == MotionEvent.ACTION_DOWN) {
+                    if (etAddress.hasFocus()) {
+                        etAddress.clearFocus()
+                        hideKeyboard(etAddress)
+                    }
+                    disableWindowFocus()
+                }
+
+                if (isPinned) return false
+
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
                         initialX = layoutParamsPanel.x
@@ -192,6 +207,8 @@ class FloatingWindow(private val context: Context) {
             private val maxHeightPx = displayMetrics.heightPixels
 
             override fun onTouch(v: View, event: MotionEvent): Boolean {
+                if (isPinned) return false
+
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
                         initialWidth = layoutParamsPanel.width
@@ -218,6 +235,17 @@ class FloatingWindow(private val context: Context) {
         })
 
         // --- Window Header Buttons ---
+        btnPin.setOnClickListener {
+            isPinned = !isPinned
+            if (isPinned) {
+                btnPin.setColorFilter(Color.parseColor("#A8EFFE"))
+                btnResizeHandle.visibility = View.GONE
+            } else {
+                btnPin.setColorFilter(Color.parseColor("#CAC4D0"))
+                btnResizeHandle.visibility = View.VISIBLE
+            }
+        }
+
         btnMinimize.setOnClickListener {
             minimizePanel()
         }
@@ -258,38 +286,83 @@ class FloatingWindow(private val context: Context) {
         btnChunkbase.setOnClickListener { webViewManager.loadChunkbase() }
 
         // --- Address Bar Focus & Action Listeners ---
+        etAddress.setOnTouchListener { v, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                enableWindowFocus()
+                v.requestFocus()
+                showKeyboard(v)
+            }
+            false
+        }
+
+        etAddress.setOnClickListener {
+            enableWindowFocus()
+            etAddress.requestFocus()
+            showKeyboard(etAddress)
+        }
+
         etAddress.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
+            if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_SEARCH) {
                 val url = etAddress.text.toString()
                 webViewManager.loadUrl(url)
                 hideKeyboard(etAddress)
                 etAddress.clearFocus()
+                panelView.postDelayed({ disableWindowFocus() }, 150)
                 true
             } else {
                 false
             }
         }
 
-        etAddress.setOnFocusChangeListener { _, hasFocus ->
+        etAddress.setOnFocusChangeListener { view, hasFocus ->
             if (hasFocus) {
-                layoutParamsPanel.flags = layoutParamsPanel.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
+                enableWindowFocus()
+                showKeyboard(view)
             } else {
-                layoutParamsPanel.flags = layoutParamsPanel.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                hideKeyboard(view)
             }
+        }
+
+        webView.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_DOWN) {
+                if (etAddress.hasFocus()) {
+                    etAddress.clearFocus()
+                    hideKeyboard(etAddress)
+                }
+                enableWindowFocus()
+                webView.requestFocus()
+            }
+            false
+        }
+    }
+
+    private fun enableWindowFocus() {
+        if ((layoutParamsPanel.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) != 0) {
+            layoutParamsPanel.flags = layoutParamsPanel.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
             if (isPanelAdded) {
                 windowManager.updateViewLayout(panelView, layoutParamsPanel)
             }
         }
+    }
 
-        webView.setOnTouchListener { _, _ ->
-            if ((layoutParamsPanel.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) != 0) {
-                layoutParamsPanel.flags = layoutParamsPanel.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE.inv()
-                if (isPanelAdded) {
-                    windowManager.updateViewLayout(panelView, layoutParamsPanel)
-                }
+    private fun disableWindowFocus() {
+        if ((layoutParamsPanel.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0) {
+            layoutParamsPanel.flags = layoutParamsPanel.flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            if (isPanelAdded) {
+                windowManager.updateViewLayout(panelView, layoutParamsPanel)
             }
-            false
         }
+    }
+
+    private fun showKeyboard(view: View) {
+        view.requestFocus()
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    private fun hideKeyboard(view: View) {
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        imm?.hideSoftInputFromWindow(view.windowToken, 0)
     }
 
     fun showBubble() {
@@ -323,6 +396,12 @@ class FloatingWindow(private val context: Context) {
     }
 
     fun minimizePanel() {
+        if (etAddress.hasFocus()) {
+            etAddress.clearFocus()
+            hideKeyboard(etAddress)
+        }
+        disableWindowFocus()
+
         if (isPanelAdded) {
             panelView.visibility = View.GONE
             isPanelVisible = false
@@ -336,6 +415,12 @@ class FloatingWindow(private val context: Context) {
     }
 
     fun removeOverlay() {
+        if (etAddress.hasFocus()) {
+            etAddress.clearFocus()
+            hideKeyboard(etAddress)
+        }
+        disableWindowFocus()
+
         if (isBubbleAdded) {
             try {
                 windowManager.removeView(bubbleView)
@@ -349,10 +434,5 @@ class FloatingWindow(private val context: Context) {
             isPanelAdded = false
         }
         webViewManager.destroy()
-    }
-
-    private fun hideKeyboard(view: View) {
-        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-        imm?.hideSoftInputFromWindow(view.windowToken, 0)
     }
 }
