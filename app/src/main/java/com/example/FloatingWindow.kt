@@ -55,6 +55,10 @@ class FloatingWindow(private val context: Context) {
     private lateinit var webViewManager: WebViewManager
 
     // UI elements in Panel
+    private val panelRoot: com.google.android.material.card.MaterialCardView = panelView.findViewById(R.id.panelRoot)
+    private val statusIndicator: View = panelView.findViewById(R.id.statusIndicator)
+    private val vStatusDot: View = panelView.findViewById(R.id.vStatusDot)
+    private val tvStatusText: TextView = panelView.findViewById(R.id.tvStatusText)
     private val headerBar: View = panelView.findViewById(R.id.headerBar)
     private val btnClose: ImageView = panelView.findViewById(R.id.btnClose)
     private val btnMinimize: ImageView = panelView.findViewById(R.id.btnMinimize)
@@ -267,6 +271,19 @@ class FloatingWindow(private val context: Context) {
         })
 
         // --- Window Header Buttons ---
+        statusIndicator.setOnClickListener {
+            resetInactivityTimer()
+            if (isWindowFocused()) {
+                if (etAddress.hasFocus()) {
+                    etAddress.clearFocus()
+                    hideKeyboard(etAddress)
+                }
+                disableWindowFocus()
+            } else {
+                enableWindowFocus()
+            }
+        }
+
         btnPin.setOnClickListener {
             resetInactivityTimer()
             isPinned = !isPinned
@@ -373,6 +390,7 @@ class FloatingWindow(private val context: Context) {
                 showKeyboard(view)
             } else {
                 hideKeyboard(view)
+                disableWindowFocus()
             }
         }
 
@@ -383,11 +401,14 @@ class FloatingWindow(private val context: Context) {
                     etAddress.clearFocus()
                     hideKeyboard(etAddress)
                 }
-                enableWindowFocus()
-                webView.requestFocus()
+                disableWindowFocus()
             }
             false
         }
+    }
+
+    private fun isWindowFocused(): Boolean {
+        return (layoutParamsPanel.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0
     }
 
     private fun enableWindowFocus() {
@@ -399,6 +420,7 @@ class FloatingWindow(private val context: Context) {
                 } catch (_: Exception) {}
             }
         }
+        updateActiveIndicator(true)
     }
 
     private fun disableWindowFocus() {
@@ -409,6 +431,26 @@ class FloatingWindow(private val context: Context) {
                     windowManager.updateViewLayout(panelView, layoutParamsPanel)
                 } catch (_: Exception) {}
             }
+        }
+        updateActiveIndicator(false)
+    }
+
+    private fun updateActiveIndicator(isActive: Boolean) {
+        val density = context.resources.displayMetrics.density
+        if (isActive) {
+            panelRoot.strokeColor = Color.parseColor("#00E676")
+            panelRoot.strokeWidth = (2.5f * density).toInt()
+            statusIndicator.setBackgroundResource(R.drawable.bg_status_indicator_active)
+            vStatusDot.setBackgroundResource(R.drawable.ic_dot_active)
+            tvStatusText.text = "ACTIVE FOCUS"
+            tvStatusText.setTextColor(Color.parseColor("#00E676"))
+        } else {
+            panelRoot.strokeColor = Color.parseColor("#3F3F46")
+            panelRoot.strokeWidth = (1.5f * density).toInt()
+            statusIndicator.setBackgroundResource(R.drawable.bg_status_indicator_inactive)
+            vStatusDot.setBackgroundResource(R.drawable.ic_dot_inactive)
+            tvStatusText.text = "PASS-THROUGH"
+            tvStatusText.setTextColor(Color.parseColor("#A1A1AA"))
         }
     }
 
@@ -472,6 +514,7 @@ class FloatingWindow(private val context: Context) {
             panelView.visibility = View.VISIBLE
         }
         isPanelVisible = true
+        disableWindowFocus()
         webViewManager.resume()
 
         if (isBubbleAdded) {

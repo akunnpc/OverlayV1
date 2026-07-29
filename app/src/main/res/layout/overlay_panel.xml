@@ -47,6 +47,37 @@
             android:textSize="13sp"
             android:textStyle="bold" />
 
+        <!-- Interactive Focus Status Badge / Indicator -->
+        <LinearLayout
+            android:id="@+id/statusIndicator"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_status_indicator_inactive"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="3dp">
+
+            <View
+                android:id="@+id/vStatusDot"
+                android:layout_width="6dp"
+                android:layout_height="6dp"
+                android:background="@drawable/ic_dot_inactive" />
+
+            <TextView
+                android:id="@+id/tvStatusText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="PASS-THROUGH"
+                android:textColor="#A1A1AA"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <!-- Pin/Lock Window Position Button -->
         <ImageView
             android:id="@+id/btnPin"
