@@ -42,6 +42,15 @@ class FloatingWindow(private val context: Context) {
     private var isPanelVisible = false
     private var isPinned = false
 
+    // Inactivity Handler for auto-minimizing
+    private val inactivityHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private val autoMinimizeRunnable = Runnable {
+        if (isPanelVisible) {
+            minimizePanel()
+        }
+    }
+    private val INACTIVITY_TIMEOUT_MS = 10000L // 10 seconds
+
     private lateinit var webViewManager: WebViewManager
 
     // UI elements in Panel
@@ -92,8 +101,15 @@ class FloatingWindow(private val context: Context) {
         }
 
         // Layout params for floating window panel
-        val initialWidth = (340 * density).toInt()
-        val initialHeight = (480 * density).toInt()
+        val displayMetrics = context.resources.displayMetrics
+        val screenWidth = displayMetrics.widthPixels
+        val screenHeight = displayMetrics.heightPixels
+
+        val defaultWidthPx = (300 * density).toInt()
+        val defaultHeightPx = (250 * density).toInt()
+
+        val initialWidth = minOf(defaultWidthPx, (screenWidth * 0.65f).toInt())
+        val initialHeight = minOf(defaultHeightPx, (screenHeight * 0.70f).toInt())
 
         layoutParamsPanel = WindowManager.LayoutParams(
             initialWidth,
@@ -103,8 +119,8 @@ class FloatingWindow(private val context: Context) {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = 80
-            y = 150
+            x = (20 * density).toInt()
+            y = (20 * density).toInt()
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN or WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
         }
     }
@@ -167,6 +183,7 @@ class FloatingWindow(private val context: Context) {
             private var initialTouchY = 0f
 
             override fun onTouch(v: View, event: MotionEvent): Boolean {
+                resetInactivityTimer()
                 if (event.action == MotionEvent.ACTION_DOWN) {
                     if (etAddress.hasFocus()) {
                         etAddress.clearFocus()
@@ -188,8 +205,11 @@ class FloatingWindow(private val context: Context) {
                     MotionEvent.ACTION_MOVE -> {
                         val deltaX = (event.rawX - initialTouchX).toInt()
                         val deltaY = (event.rawY - initialTouchY).toInt()
-                        layoutParamsPanel.x = initialX + deltaX
-                        layoutParamsPanel.y = initialY + deltaY
+                        val displayMetrics = context.resources.displayMetrics
+                        val maxX = displayMetrics.widthPixels - layoutParamsPanel.width
+                        val maxY = displayMetrics.heightPixels - layoutParamsPanel.height
+                        layoutParamsPanel.x = (initialX + deltaX).coerceIn(0, maxOf(0, maxX))
+                        layoutParamsPanel.y = (initialY + deltaY).coerceIn(0, maxOf(0, maxY))
                         if (isPanelAdded) {
                             try {
                                 windowManager.updateViewLayout(panelView, layoutParamsPanel)
@@ -209,12 +229,13 @@ class FloatingWindow(private val context: Context) {
             private var initialTouchX = 0f
             private var initialTouchY = 0f
             private val displayMetrics = context.resources.displayMetrics
-            private val minWidthPx = (240 * displayMetrics.density).toInt()
-            private val minHeightPx = (200 * displayMetrics.density).toInt()
+            private val minWidthPx = (180 * displayMetrics.density).toInt()
+            private val minHeightPx = (150 * displayMetrics.density).toInt()
             private val maxWidthPx = displayMetrics.widthPixels
             private val maxHeightPx = displayMetrics.heightPixels
 
             override fun onTouch(v: View, event: MotionEvent): Boolean {
+                resetInactivityTimer()
                 if (isPinned) return false
 
                 when (event.action) {
@@ -246,13 +267,16 @@ class FloatingWindow(private val context: Context) {
 
         // --- Window Header Buttons ---
         btnPin.setOnClickListener {
+            resetInactivityTimer()
             isPinned = !isPinned
             if (isPinned) {
+                stopInactivityTimer()
                 btnPin.setColorFilter(Color.parseColor("#A8EFFE"))
                 btnResizeHandle.visibility = View.GONE
             } else {
                 btnPin.setColorFilter(Color.parseColor("#CAC4D0"))
                 btnResizeHandle.visibility = View.VISIBLE
+                resetInactivityTimer()
             }
         }
 
@@ -267,6 +291,7 @@ class FloatingWindow(private val context: Context) {
         }
 
         btnOpacityToggle.setOnClickListener {
+            resetInactivityTimer()
             if (opacityBarContainer.visibility == View.VISIBLE) {
                 opacityBarContainer.visibility = View.GONE
             } else {
@@ -275,6 +300,7 @@ class FloatingWindow(private val context: Context) {
         }
 
         btnAdBlock.setOnClickListener {
+            resetInactivityTimer()
             val isEnabled = webViewManager.toggleAdBlock()
             if (isEnabled) {
                 btnAdBlock.setColorFilter(Color.parseColor("#80DFEA"))
@@ -288,26 +314,28 @@ class FloatingWindow(private val context: Context) {
         // --- Opacity Slider ---
         seekBarOpacity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                resetInactivityTimer()
                 val clampedProgress = maxOf(20, progress) // min 20% visible
                 val alphaValue = clampedProgress / 100f
                 panelView.alpha = alphaValue
                 tvOpacityValue.text = "$clampedProgress%"
             }
 
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            override fun onStartTrackingTouch(seekBar: SeekBar?) { resetInactivityTimer() }
+            override fun onStopTrackingTouch(seekBar: SeekBar?) { resetInactivityTimer() }
         })
 
         // --- Web Toolbar Buttons ---
-        btnBack.setOnClickListener { webViewManager.goBack() }
-        btnForward.setOnClickListener { webViewManager.goForward() }
-        btnRefresh.setOnClickListener { webViewManager.refresh() }
-        btnHome.setOnClickListener { webViewManager.loadDefaultUrl() }
-        btnGoogle.setOnClickListener { webViewManager.loadGoogle() }
-        btnChunkbase.setOnClickListener { webViewManager.loadChunkbase() }
+        btnBack.setOnClickListener { resetInactivityTimer(); webViewManager.goBack() }
+        btnForward.setOnClickListener { resetInactivityTimer(); webViewManager.goForward() }
+        btnRefresh.setOnClickListener { resetInactivityTimer(); webViewManager.refresh() }
+        btnHome.setOnClickListener { resetInactivityTimer(); webViewManager.loadDefaultUrl() }
+        btnGoogle.setOnClickListener { resetInactivityTimer(); webViewManager.loadGoogle() }
+        btnChunkbase.setOnClickListener { resetInactivityTimer(); webViewManager.loadChunkbase() }
 
         // --- Address Bar Focus & Action Listeners ---
         etAddress.setOnTouchListener { v, event ->
+            resetInactivityTimer()
             if (event.action == MotionEvent.ACTION_UP) {
                 enableWindowFocus()
                 v.requestFocus()
@@ -317,12 +345,14 @@ class FloatingWindow(private val context: Context) {
         }
 
         etAddress.setOnClickListener {
+            resetInactivityTimer()
             enableWindowFocus()
             etAddress.requestFocus()
             showKeyboard(etAddress)
         }
 
         etAddress.setOnEditorActionListener { _, actionId, _ ->
+            resetInactivityTimer()
             if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE || actionId == EditorInfo.IME_ACTION_SEARCH) {
                 val url = etAddress.text.toString()
                 webViewManager.loadUrl(url)
@@ -336,6 +366,7 @@ class FloatingWindow(private val context: Context) {
         }
 
         etAddress.setOnFocusChangeListener { view, hasFocus ->
+            resetInactivityTimer()
             if (hasFocus) {
                 enableWindowFocus()
                 showKeyboard(view)
@@ -345,6 +376,7 @@ class FloatingWindow(private val context: Context) {
         }
 
         webView.setOnTouchListener { _, event ->
+            resetInactivityTimer()
             if (event.action == MotionEvent.ACTION_DOWN) {
                 if (etAddress.hasFocus()) {
                     etAddress.clearFocus()
@@ -390,7 +422,19 @@ class FloatingWindow(private val context: Context) {
         imm?.hideSoftInputFromWindow(view.windowToken, 0)
     }
 
+    private fun resetInactivityTimer() {
+        inactivityHandler.removeCallbacks(autoMinimizeRunnable)
+        if (isPanelVisible && !isPinned) {
+            inactivityHandler.postDelayed(autoMinimizeRunnable, INACTIVITY_TIMEOUT_MS)
+        }
+    }
+
+    private fun stopInactivityTimer() {
+        inactivityHandler.removeCallbacks(autoMinimizeRunnable)
+    }
+
     fun showBubble() {
+        stopInactivityTimer()
         if (!isBubbleAdded) {
             try {
                 windowManager.addView(bubbleView, layoutParamsBubble)
@@ -426,9 +470,11 @@ class FloatingWindow(private val context: Context) {
         if (isBubbleAdded) {
             bubbleView.visibility = View.GONE
         }
+        resetInactivityTimer()
     }
 
     fun minimizePanel() {
+        stopInactivityTimer()
         if (etAddress.hasFocus()) {
             etAddress.clearFocus()
             hideKeyboard(etAddress)
@@ -448,6 +494,7 @@ class FloatingWindow(private val context: Context) {
     }
 
     fun removeOverlay() {
+        stopInactivityTimer()
         if (etAddress.hasFocus()) {
             etAddress.clearFocus()
             hideKeyboard(etAddress)
