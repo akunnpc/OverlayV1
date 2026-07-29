@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.provider.Settings
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
@@ -435,6 +436,9 @@ class FloatingWindow(private val context: Context) {
 
     fun showBubble() {
         stopInactivityTimer()
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
+            return
+        }
         if (!isBubbleAdded) {
             try {
                 windowManager.addView(bubbleView, layoutParamsBubble)
@@ -454,6 +458,9 @@ class FloatingWindow(private val context: Context) {
     }
 
     fun showPanel() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M && !Settings.canDrawOverlays(context)) {
+            return
+        }
         if (!isPanelAdded) {
             try {
                 windowManager.addView(panelView, layoutParamsPanel)
